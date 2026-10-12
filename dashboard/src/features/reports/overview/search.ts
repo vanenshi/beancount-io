@@ -49,9 +49,9 @@ export const overviewSearchSchema = z.pipe(
       search,
     ): z.output<typeof netWorthSearchSchema> &
       z.output<typeof reportConversionSearchSchema> & {
-      movement?: MoneyMovementView;
-      month?: string;
-    } => ({
+        movement?: MoneyMovementView;
+        month?: string;
+      } => ({
       ...netWorthSearchSchema.parse(search),
       ...reportConversionSearchSchema.parse(search),
       month: search.month,

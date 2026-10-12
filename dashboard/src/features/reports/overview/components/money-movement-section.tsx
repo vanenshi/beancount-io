@@ -253,7 +253,7 @@ export function MoneyMovementSection({
   selectedDate,
   onSelectDate,
   timeFilter,
-  conversion,
+  conversion = "at_cost",
   dataThrough,
   flow,
   history = true,
@@ -276,7 +276,7 @@ export function MoneyMovementSection({
   /** That month as a time filter, for drill-downs. */
   timeFilter: string;
   /** The conversion the flows are in, for drill-downs. */
-  conversion: ConversionOption;
+  conversion?: ConversionOption;
   /** The ledger's last day with data; a month past it is incomplete. */
   dataThrough: string;
   /** Where that month's money went, beside its history. */

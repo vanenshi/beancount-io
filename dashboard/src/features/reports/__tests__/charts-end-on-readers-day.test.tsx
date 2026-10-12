@@ -188,6 +188,7 @@ function answer(document: unknown, variables: { time?: string; day?: string }) {
           assetsHierarchyData: tree("Assets"),
           liabilitiesHierarchyData: tree("Liabilities"),
         },
+        cost: { netWorthData: series(cash, time) },
         held,
         getLedgerCommodities: [
           { base: "FUND", quote: "USD", prices: [{ date: "2026-12-20" }] },

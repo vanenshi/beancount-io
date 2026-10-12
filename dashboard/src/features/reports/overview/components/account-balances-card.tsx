@@ -12,6 +12,7 @@ import { useTranslations } from "@/common/hooks/use-translations";
 import { useFormatPercent } from "@/common/hooks/use-format-percent";
 import { formatLedgerDate } from "@/common/lib/format/ledger-date";
 import { cn } from "@/common/lib/utils/utils";
+import type { ConversionOption } from "@/common/types/chart";
 import {
   type AccountBalanceRow,
   type CurrencyAmount,
@@ -257,6 +258,7 @@ export function AccountBalancesCard({
   ledgerOwner,
   ledgerName,
   time,
+  conversion = "at_value",
   fiscalYearEnd,
   asOf,
   pending = false,
@@ -266,6 +268,8 @@ export function AccountBalancesCard({
   summary?: ReactNode;
   /** The active Time filter: balances are then as of its last day. */
   time?: string;
+  /** What the balances are in, so a drill-down opens on the same ones. */
+  conversion?: ConversionOption;
   /**
    * The day these balances are for, shown beside the title as the Net Worth
    * card shows its own; it stands in for the period sentence.
@@ -325,8 +329,8 @@ export function AccountBalancesCard({
     month: undefined,
     ...(filtered ? { time: toLedgerFilterSearchParam(time ?? "") } : {}),
   };
-  // Match the market values read by GetLedgerOverviewValuation.
-  const positionSearch = { ...periodSearch, conversion: "at_value" };
+  // Match the values read by GetLedgerOverviewValuation.
+  const positionSearch = { ...periodSearch, conversion };
   const accountsLink = filtered
     ? "/ledger/$ledgerOwner/$ledgerName/balance-sheet"
     : "/ledger/$ledgerOwner/$ledgerName/accounts";

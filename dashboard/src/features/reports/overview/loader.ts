@@ -29,7 +29,10 @@ import {
   whileOnPage,
 } from "@/features/reports/lib/loader-abort";
 import { dayApart } from "../lib/reader-day";
-import { loaderReportConversion } from "../lib/report-conversion";
+import {
+  balanceConversion,
+  loaderReportConversion,
+} from "../lib/report-conversion";
 
 export const overviewLoader: RouteLoader<
   "/ledger/$ledgerOwner/$ledgerName/",
@@ -104,6 +107,7 @@ export const overviewLoader: RouteLoader<
         filter,
         time,
         interval: overviewQueryDefaults.interval,
+        marketConversion: balanceConversion(conversion),
       },
     })
     .catch(() => undefined);
@@ -118,7 +122,13 @@ export const overviewLoader: RouteLoader<
     context.client
       .query({
         query: GetLedgerNetWorthOnDayDocument,
-        variables: { ledgerId, account, filter, day },
+        variables: {
+          ledgerId,
+          account,
+          filter,
+          day,
+          marketConversion: balanceConversion(conversion),
+        },
       })
       .catch(() => undefined);
   const journal = context.client
@@ -208,6 +218,7 @@ export const overviewLoader: RouteLoader<
               filter,
               time: positionPeriod.time,
               interval: overviewQueryDefaults.interval,
+              marketConversion: balanceConversion(conversion),
             },
           })
           .catch(() => undefined),

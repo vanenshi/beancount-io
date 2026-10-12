@@ -9,6 +9,7 @@ import { viewSearchSchema as cashFlowSearch } from "../../cash-flow/search";
 import { incomeStatementSearchSchema } from "../../income-statement/search";
 import { viewSearchSchema as trialBalanceSearch } from "../../trial-balance/search";
 import {
+  balanceConversion,
   reportConversionCookieKey,
   resolveReportConversion,
   storedReportConversion,
@@ -209,6 +210,15 @@ describe("resolveReportConversion with `conversion-currencies`", () => {
       { wrapper },
     );
     expect(result.current[0]).toBe("EUR");
+  });
+});
+
+describe("balanceConversion", () => {
+  it("draws balances in the chosen currency, and at market for any other choice", () => {
+    expect(balanceConversion("USD")).toBe("USD");
+    expect(balanceConversion("at_cost")).toBe("at_value");
+    expect(balanceConversion("units")).toBe("at_value");
+    expect(balanceConversion("at_value")).toBe("at_value");
   });
 });
 

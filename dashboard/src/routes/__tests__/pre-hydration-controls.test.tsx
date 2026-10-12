@@ -550,6 +550,7 @@ function fixture(
           liabilitiesHierarchyData: liabilities,
         },
         held: { netWorthData: series("900") },
+        cost: { netWorthData: series("900") },
         getLedgerCommodities: [],
         getLedgerManagedPrices: [],
       };

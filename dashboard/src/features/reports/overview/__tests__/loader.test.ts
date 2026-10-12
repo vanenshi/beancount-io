@@ -20,13 +20,6 @@ vi.mock("@/common/hooks/use-cookie-storage-state/cookie", () => ({
 
 const today = "2026-11-18";
 
-const { cookies } = vi.hoisted(() => ({ cookies: new Map<string, string>() }));
-vi.mock("@/common/hooks/use-cookie-storage-state/cookie", () => ({
-  getCookie: (key: string) => cookies.get(key),
-  setCookie: vi.fn(),
-  removeCookie: vi.fn(),
-}));
-
 type QueryOptions = { query: unknown; variables?: Record<string, unknown> };
 
 function loaderInput(
@@ -66,17 +59,29 @@ describe("overviewLoader", () => {
     vi.mocked(getCookie).mockReset();
     vi.unstubAllEnvs();
     vi.useRealTimers();
-    cookies.clear();
   });
 
-  it("prefetches the flows in the ledger's stored report conversion", async () => {
+  it("prefetches flows and balances in a stored currency conversion", async () => {
     vi.stubEnv("SSR", false);
-    cookies.set("beancount.reportConversion.open_ledger%2Fexample", "IRR");
-    const query = vi.fn((options: QueryOptions) =>
-      PRIMARY.includes(options.query as never)
-        ? Promise.resolve({ data: {} })
-        : pending(),
+    vi.mocked(getCookie).mockImplementation((key) =>
+      key === "beancount.reportConversion.open_ledger%2Fexample"
+        ? "IRR"
+        : undefined,
     );
+    const query = vi.fn((options: QueryOptions) => {
+      if (options.query === GetLedgerDocument)
+        return Promise.resolve({
+          data: {
+            getLedger: {
+              options: { operatingCurrency: ["USD", "IRR"] },
+              favaOptions: { conversionCurrencies: [] },
+            },
+          },
+        });
+      return PRIMARY.includes(options.query as never)
+        ? Promise.resolve({ data: {} })
+        : pending();
+    });
 
     await overviewLoader(loaderInput(query));
 
@@ -84,6 +89,10 @@ describe("overviewLoader", () => {
       ([options]) => options.query === GetLedgerOverviewDocument,
     );
     expect(flows?.[0].variables).toMatchObject({ conversion: "IRR" });
+    const balances = query.mock.calls.find(
+      ([options]) => options.query === GetLedgerOverviewValuationDocument,
+    );
+    expect(balances?.[0].variables).toMatchObject({ marketConversion: "IRR" });
   });
 
   it.each([
@@ -173,7 +182,7 @@ describe("overviewLoader", () => {
           },
         },
         {
-          // No conversion variable: the document values balances at market.
+          // At cost is a flow choice: balances stay at market.
           query: GetLedgerOverviewValuationDocument,
           variables: {
             ledgerId: "open_ledger/example",
@@ -181,6 +190,7 @@ describe("overviewLoader", () => {
             filter: "",
             time: "2025",
             interval: "monthly",
+            marketConversion: "at_value",
           },
         },
         {
@@ -374,6 +384,7 @@ describe("overviewLoader, the opening month's balances", () => {
       filter: "",
       time: "2025-09",
       interval: "monthly",
+      marketConversion: "at_value",
     },
   };
 

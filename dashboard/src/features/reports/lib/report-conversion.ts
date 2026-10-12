@@ -69,6 +69,17 @@ export function resolveReportConversion(
   return DEFAULT_REPORT_CONVERSION;
 }
 
+/**
+ * The conversion balances are drawn in: the currency the reader chose, or
+ * market value for any other choice — a balance at cost or in units would
+ * hide what the holdings are worth.
+ */
+export function balanceConversion(
+  conversion: ConversionOption,
+): ConversionOption {
+  return PRESENTATION_CONVERSIONS.has(conversion) ? "at_value" : conversion;
+}
+
 /** Currency choices use the layout's GetLedger read to match the selector. */
 export async function loaderReportConversion(
   client: RouterContext["client"],

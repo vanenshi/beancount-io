@@ -35,6 +35,7 @@ import { getErrorMessageKey } from "@/common/lib/errors/error-message";
 import { overviewQueryDefaults } from "./constants";
 import { ConversionSelect } from "@/common/components/conversion-select";
 import { useReportConversion } from "@/features/reports/components/use-report-conversion";
+import { balanceConversion } from "@/features/reports/lib/report-conversion";
 import { ReadmeCard } from "@/common/components/readme-card";
 import { useLedgerReadme } from "@/common/hooks/use-ledger-readme";
 import { resolveLedgerPresentation } from "@/common/lib/seo/ledger-presentation";
@@ -224,7 +225,13 @@ export default function LedgerOverviewPage() {
   const { data: dayRead, refetch: refetchDay } = useQuery(
     GetLedgerNetWorthOnDayDocument,
     {
-      variables: { ledgerId, account, filter, day: day ?? "" },
+      variables: {
+        ledgerId,
+        account,
+        filter,
+        day: day ?? "",
+        marketConversion: balanceConversion(conversion),
+      },
       skip: !day,
       fetchPolicy: "cache-first",
     },
@@ -233,7 +240,8 @@ export default function LedgerOverviewPage() {
     () => ({ day, read: dayRead, fiscalYearEnd }),
     [day, dayRead, fiscalYearEnd],
   );
-  // Balances (net worth, account balances, distribution) at market value.
+  // Balances (net worth, account balances, distribution) at market value, or
+  // in the currency the reader converted to.
   const valuationQuery = useQuery(GetLedgerOverviewValuationDocument, {
     variables: {
       ledgerId,
@@ -241,6 +249,7 @@ export default function LedgerOverviewPage() {
       filter,
       time,
       interval: overviewQueryDefaults.interval,
+      marketConversion: balanceConversion(conversion),
     },
     fetchPolicy: "cache-first",
   });
@@ -308,6 +317,7 @@ export default function LedgerOverviewPage() {
       filter: ledgerFilters.searchParams.filter,
       time: positionPeriod?.time,
       interval: overviewQueryDefaults.interval,
+      marketConversion: balanceConversion(conversion),
     },
     skip: !positionPeriod,
     fetchPolicy: "cache-first",
@@ -329,7 +339,8 @@ export default function LedgerOverviewPage() {
   // Valuation details describe the figure they sit under: the scoped read's,
   // when Financial position has one, priced as of its own day (w4/1120).
   const noteValuationData = positionPeriod ? positionData : valuationData;
-  const costNetWorth = data?.getLedgerOverview?.netWorthData;
+  // The valuation read's own cost basis: the flows follow the selector.
+  const costNetWorth = valuationData?.cost?.netWorthData;
   const netWorthValuation = useMemo(
     () =>
       describeLatestNetWorth({
@@ -508,6 +519,7 @@ export default function LedgerOverviewPage() {
       ledgerOwner={ledgerOwner}
       ledgerName={ledgerName}
       time={positionPeriod?.time ?? ledgerFilters.searchParams.time}
+      conversion={balanceConversion(conversion)}
       fiscalYearEnd={fiscalYearEnd}
       // The same day the Net Worth card names.
       asOf={positionDate}
