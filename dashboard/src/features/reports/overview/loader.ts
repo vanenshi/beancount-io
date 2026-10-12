@@ -29,11 +29,12 @@ import {
   whileOnPage,
 } from "@/features/reports/lib/loader-abort";
 import { dayApart } from "../lib/reader-day";
+import { loaderReportConversion } from "../lib/report-conversion";
 
 export const overviewLoader: RouteLoader<
   "/ledger/$ledgerOwner/$ledgerName/",
   { readme?: InitialLedgerReadme; today: string },
-  LedgerSearchParams & { month?: string }
+  LedgerSearchParams & { month?: string; conversion?: string }
 > = async ({ params, context, deps, abortController }) => {
   const { signal } = abortController;
   const ledgerId = `${params.ledgerOwner}/${params.ledgerName}`;
@@ -66,7 +67,14 @@ export const overviewLoader: RouteLoader<
     variables: { ledgerId },
   });
 
-  // Three reads are primary content: the flows at cost, the balances at
+  // The conversion the page itself resolves to, so its reads are cache hits.
+  const conversion = await whileOnPage(signal, () =>
+    loaderReportConversion(context.client, ledgerId, deps.conversion),
+  );
+  // The reader may have left as it settled; the reads below start unguarded.
+  assertStillOnPage(signal);
+
+  // Three reads are primary content: the flows in that conversion, the balances at
   // market value, and the newest transactions. Awaiting the first two means a
   // server render already has the market figures, so nothing is drawn at cost
   // and then replaced; the third lists Recent activity. Where the ledger's
@@ -83,7 +91,7 @@ export const overviewLoader: RouteLoader<
         filter,
         time,
         interval: overviewQueryDefaults.interval,
-        conversion: overviewQueryDefaults.conversion,
+        conversion,
       },
     })
     .catch(() => undefined);

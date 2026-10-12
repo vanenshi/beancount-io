@@ -28,7 +28,7 @@ import {
 } from "@/common/components/ui/tabs";
 import { useUrlView } from "@/common/hooks/use-url-view";
 import { DEFAULT_MONEY_MOVEMENT_VIEW, MONEY_MOVEMENT_VIEWS } from "../search";
-import { overviewQueryDefaults } from "../constants";
+import type { ConversionOption } from "@/common/types/chart";
 
 /**
  * The month's total in its main unit. Any other unit (vacation hours, a
@@ -108,6 +108,7 @@ function MovementCard({
   ledgerOwner,
   ledgerName,
   timeFilter,
+  conversion,
 }: {
   kind: "in" | "out";
   snapshot: MovementSnapshot;
@@ -118,6 +119,8 @@ function MovementCard({
   ledgerOwner: string;
   ledgerName: string;
   timeFilter: string;
+  /** What the figures are in, so a link opens on the same ones. */
+  conversion: ConversionOption;
 }) {
   const { t } = useTranslations();
   const isIncome = kind === "in";
@@ -175,7 +178,7 @@ function MovementCard({
                 search={(prev) => ({
                   ...prev,
                   time: toLedgerFilterSearchParam(timeFilter),
-                  conversion: overviewQueryDefaults.conversion,
+                  conversion,
                 })}
                 // The whole name, where a narrow row cuts it short.
                 title={category.account}
@@ -227,7 +230,7 @@ function MovementCard({
                 ...prev,
                 month: undefined,
                 time: toLedgerFilterSearchParam(timeFilter),
-                conversion: overviewQueryDefaults.conversion,
+                conversion,
               })}
             >
               {t("page.overview.viewAll")}
@@ -250,6 +253,7 @@ export function MoneyMovementSection({
   selectedDate,
   onSelectDate,
   timeFilter,
+  conversion,
   dataThrough,
   flow,
   history = true,
@@ -271,6 +275,8 @@ export function MoneyMovementSection({
   onSelectDate: (date: string) => void;
   /** That month as a time filter, for drill-downs. */
   timeFilter: string;
+  /** The conversion the flows are in, for drill-downs. */
+  conversion: ConversionOption;
   /** The ledger's last day with data; a month past it is incomplete. */
   dataThrough: string;
   /** Where that month's money went, beside its history. */
@@ -358,6 +364,7 @@ export function MoneyMovementSection({
           ledgerOwner={ledgerOwner}
           ledgerName={ledgerName}
           timeFilter={timeFilter}
+          conversion={conversion}
         />
         <MovementCard
           kind="out"
@@ -367,6 +374,7 @@ export function MoneyMovementSection({
           ledgerOwner={ledgerOwner}
           ledgerName={ledgerName}
           timeFilter={timeFilter}
+          conversion={conversion}
         />
       </div>
 

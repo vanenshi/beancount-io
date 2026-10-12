@@ -19,6 +19,7 @@ import {
   GetLedgerOverviewValuationDocument,
 } from "@/graphql/definitions";
 import {
+  ClientOnly,
   Link,
   useHydrated,
   useLoaderData,
@@ -32,6 +33,8 @@ import { ErrorBoundary } from "@/common/components/error-boundary";
 import { useTranslations } from "@/common/hooks/use-translations";
 import { getErrorMessageKey } from "@/common/lib/errors/error-message";
 import { overviewQueryDefaults } from "./constants";
+import { ConversionSelect } from "@/common/components/conversion-select";
+import { useReportConversion } from "@/features/reports/components/use-report-conversion";
 import { ReadmeCard } from "@/common/components/readme-card";
 import { useLedgerReadme } from "@/common/hooks/use-ledger-readme";
 import { resolveLedgerPresentation } from "@/common/lib/seo/ledger-presentation";
@@ -169,6 +172,7 @@ export default function LedgerOverviewPage() {
   const readme = useLedgerReadme(ledgerId, initialReadme);
   const {
     primaryCurrency,
+    conversionCurrencies,
     ledgerName: ledgerDisplayName,
     ledgerData,
   } = useLedger();
@@ -184,14 +188,21 @@ export default function LedgerOverviewPage() {
   const invertIncomeLiabilitiesEquity =
     getInvertIncomeLiabilitiesEquity(ledgerData);
 
-  // Flows (money movement, income vs expenses, cash flow) at cost.
+  // Flows (money movement, income vs expenses) in the ledger's report
+  // conversion, shared with the report pages.
+  const [conversion, setConversion] = useReportConversion(
+    "/ledger/$ledgerOwner/$ledgerName/",
+    ledgerId,
+    conversionCurrencies,
+  );
   const overviewQuery = useQuery(GetLedgerOverviewDocument, {
     variables: {
       ledgerId,
       account,
       filter,
       time,
-      ...overviewQueryDefaults,
+      interval: overviewQueryDefaults.interval,
+      conversion,
     },
     fetchPolicy: "cache-first",
   });
@@ -559,6 +570,7 @@ export default function LedgerOverviewPage() {
         selectedDate={month.selectedDate}
         onSelectDate={month.setSelectedDate}
         timeFilter={month.timeFilter}
+        conversion={conversion}
         dataThrough={dataThrough}
         history={!heroShown}
         flow={
@@ -682,6 +694,15 @@ export default function LedgerOverviewPage() {
             )}
           </div>
           <div className={headLayout.actions}>
+            <ClientOnly
+              fallback={<div className="h-8 w-28" aria-hidden="true" />}
+            >
+              <ConversionSelect
+                value={conversion}
+                onValueChange={setConversion}
+                currencies={conversionCurrencies}
+              />
+            </ClientOnly>
             <LedgerWritePermission>
               <Button asChild variant="outline" className="pointer-coarse:h-11">
                 <Link

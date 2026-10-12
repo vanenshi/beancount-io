@@ -12,6 +12,7 @@ import {
 const COOKIE_OPTIONS = { expires: 365, path: "/", sameSite: "lax" } as const;
 
 type ReportRoute =
+  | "/ledger/$ledgerOwner/$ledgerName/"
   | "/ledger/$ledgerOwner/$ledgerName/account/$accountName"
   | "/ledger/$ledgerOwner/$ledgerName/balance-sheet"
   | "/ledger/$ledgerOwner/$ledgerName/cash-flow"

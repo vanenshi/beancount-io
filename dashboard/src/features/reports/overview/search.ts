@@ -3,6 +3,7 @@ import {
   createViewSearchSchema,
   isOneOfViews,
 } from "@/common/lib/navigation/view-search";
+import { reportConversionSearchSchema } from "../lib/report-conversion";
 
 /** How the Net Worth card presents its figures. */
 export const NET_WORTH_VIEWS = ["chart", "table"] as const;
@@ -31,11 +32,13 @@ export const DEFAULT_MONEY_MOVEMENT_VIEW: MoneyMovementView = "flow";
 
 /**
  * Each Overview view has its own search parameter. The stepped month is
- * independent of the ledger's shared `time` filter.
+ * independent of the ledger's shared `time` filter, and the conversion is the
+ * one the report pages share.
  */
 export const overviewSearchSchema = z.pipe(
   z.looseObject({
     movement: z.optional(z.unknown()),
+    conversion: z.optional(z.unknown()),
     month: z.catch(
       z.optional(z.string().check(z.regex(/^\d{4}-(?:0[1-9]|1[0-2])$/))),
       undefined,
@@ -44,11 +47,13 @@ export const overviewSearchSchema = z.pipe(
   z.transform(
     (
       search,
-    ): z.output<typeof netWorthSearchSchema> & {
+    ): z.output<typeof netWorthSearchSchema> &
+      z.output<typeof reportConversionSearchSchema> & {
       movement?: MoneyMovementView;
       month?: string;
     } => ({
       ...netWorthSearchSchema.parse(search),
+      ...reportConversionSearchSchema.parse(search),
       month: search.month,
       movement: isOneOfViews(MONEY_MOVEMENT_VIEWS, search.movement)
         ? search.movement

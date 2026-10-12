@@ -20,6 +20,13 @@ vi.mock("@/common/hooks/use-cookie-storage-state/cookie", () => ({
 
 const today = "2026-11-18";
 
+const { cookies } = vi.hoisted(() => ({ cookies: new Map<string, string>() }));
+vi.mock("@/common/hooks/use-cookie-storage-state/cookie", () => ({
+  getCookie: (key: string) => cookies.get(key),
+  setCookie: vi.fn(),
+  removeCookie: vi.fn(),
+}));
+
 type QueryOptions = { query: unknown; variables?: Record<string, unknown> };
 
 function loaderInput(
@@ -59,6 +66,24 @@ describe("overviewLoader", () => {
     vi.mocked(getCookie).mockReset();
     vi.unstubAllEnvs();
     vi.useRealTimers();
+    cookies.clear();
+  });
+
+  it("prefetches the flows in the ledger's stored report conversion", async () => {
+    vi.stubEnv("SSR", false);
+    cookies.set("beancount.reportConversion.open_ledger%2Fexample", "IRR");
+    const query = vi.fn((options: QueryOptions) =>
+      PRIMARY.includes(options.query as never)
+        ? Promise.resolve({ data: {} })
+        : pending(),
+    );
+
+    await overviewLoader(loaderInput(query));
+
+    const flows = query.mock.calls.find(
+      ([options]) => options.query === GetLedgerOverviewDocument,
+    );
+    expect(flows?.[0].variables).toMatchObject({ conversion: "IRR" });
   });
 
   it.each([
@@ -452,6 +477,8 @@ describe("overviewLoader, the opening month's balances", () => {
     const input = unfiltered(query);
 
     const loading = overviewLoader(input);
+    // The conversion settles first; the flows are in flight after it.
+    await flush();
     input.abortController.abort();
     const stopped = await outcomeNow(loading);
     release();
@@ -467,6 +494,22 @@ describe("overviewLoader, the opening month's balances", () => {
       ...PRIMARY,
     ]);
     expect(stopped).toBe("AbortError");
+  });
+
+  it("starts no primary read for a reader who leaves while the conversion settles", async () => {
+    vi.stubEnv("SSR", false);
+    const query = serve(() => Promise.resolve({ data: {} }));
+    const input = unfiltered(query);
+
+    const loading = overviewLoader(input);
+    input.abortController.abort();
+
+    expect(await outcomeNow(loading)).toBe("AbortError");
+    await flush();
+    expect(query.mock.calls.map(([options]) => options.query)).toEqual([
+      GetLedgerFileDocument,
+      GetLedgerAccountMetaDocument,
+    ]);
   });
 
   it("starts no read for a reader who left before the loader ran (w3-routine/680)", async () => {
