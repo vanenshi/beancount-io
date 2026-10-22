@@ -128,6 +128,8 @@ jobs:
       - name: Run customer-suite installer and first-query tests
         if: matrix.suite == 'installer and first query'
         run: python3 scripts/skills/test_beancount_skills.py
+      - name: Run beancount-bonbast parser tests
+        run: python3 scripts/skills/test_bonbast.py
       - name: Run bea recipe tests against the published minimum bea
         if: matrix.suite == 'published bea'
         # The suite above runs the checkout's bea; customers run a release.
