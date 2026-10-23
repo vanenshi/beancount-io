@@ -4,6 +4,7 @@ import {
   type GiteaConfig,
 } from "@/config/config";
 import { isNodeEnvProduction } from "@/config/node-env";
+import { isDevelopmentHostname } from "@/shared/development-hosts";
 
 /**
  * `EXTRA_ALLOWED_ORIGINS` (comma-separated, exact origins such as
@@ -59,7 +60,10 @@ function isOnBeancount(cfg: AllowedOriginConfig): boolean {
  *   host (apex or subdomain, so a sibling subdomain such as the repository
  *   host counts as trusted). A self-hosted server lists the ones it wants in
  *   `EXTRA_ALLOWED_ORIGINS`;
- * - `localhost` / `127.0.0.1` over HTTP or HTTPS on any port.
+ * - `localhost` / `127.0.0.1` over HTTP or HTTPS on any port;
+ * - when NODE_ENV is exactly `development` (docker-mac sets it), dev-only
+ *   domains such as `*.orb.local`, the name OrbStack gives a container: they
+ *   never resolve off a developer machine.
  *
  * Only canonical origins (`parsed.origin === origin`) are accepted, so paths,
  * queries, fragments, userinfo, and non-HTTP schemes are refused. The CORS
@@ -85,6 +89,12 @@ export function isAllowedOrigin(
     if (isLoopbackHost(hostname)) {
       return protocol === "http:" || protocol === "https:";
     }
+    if (isDevelopmentHostname(hostname)) {
+      return (
+        process.env.NODE_ENV === "development" &&
+        (protocol === "http:" || protocol === "https:")
+      );
+    }
     return false;
   } catch {
     return false;
@@ -109,7 +119,8 @@ export interface CredentialedOriginConfig extends AllowedOriginConfig {
  *
  * - The `DASHBOARD_URL` origin and each `EXTRA_ALLOWED_ORIGINS` entry: named
  *   by the operator, so always credentialed.
- * - `localhost` / `127.0.0.1` on any port, unless NODE_ENV is exactly
+ * - `localhost` / `127.0.0.1` on any port and the dev-only domains
+ *   `isAllowedOrigin` admits, unless NODE_ENV is exactly
  *   `production` (`isNodeEnvProduction`, the placeholder-secrets check's own
  *   switch). So a plain local `yarn dev` / `yarn start`, which sets no NODE_ENV,
  *   and the docker-mac stack, whose dashboard and API sit on different
@@ -129,7 +140,9 @@ export function isCredentialedOrigin(
     return true;
   }
   const { hostname } = new URL(origin);
-  if (isLoopbackHost(hostname)) return !isNodeEnvProduction();
+  if (isLoopbackHost(hostname) || isDevelopmentHostname(hostname)) {
+    return !isNodeEnvProduction();
+  }
   // Keep the whole beancount.io family credentialed: first-party pages outside
   // the dashboard, such as https://beancount.io/prices, call the API with the
   // sign-in cookie. Do not narrow this to the dashboard origin. Only the Git

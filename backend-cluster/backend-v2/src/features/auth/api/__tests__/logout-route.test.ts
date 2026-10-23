@@ -16,6 +16,7 @@ describe("POST /api-gateway/v1/logout", () => {
     const ctx = {
       headers: { authorization: "Bearer session-token" },
       cookies: { set, get: jest.fn() },
+      URL: new URL("https://api.example.com"),
     };
     const deps = {
       layers: { services: { auth: { logout } } },
